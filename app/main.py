@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import time
 from http.client import HTTPResponse
 from typing import Iterable
 from urllib.error import HTTPError, URLError
@@ -26,6 +28,37 @@ HOP_BY_HOP_HEADERS = {
     "host",
     "content-length",
 }
+
+REQUESTS_PER_SECOND = 20.0
+
+
+class RateLimiter:
+    def __init__(self, rate: float, capacity: float | None = None) -> None:
+        self.rate = rate
+        self.capacity = capacity if capacity is not None else rate
+        self.tokens = self.capacity
+        self.updated_at = time.monotonic()
+        self._lock = asyncio.Lock()
+
+    async def acquire(self) -> None:
+        while True:
+            async with self._lock:
+                now = time.monotonic()
+                elapsed = now - self.updated_at
+                self.updated_at = now
+                self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)
+
+                if self.tokens >= 1:
+                    self.tokens -= 1
+                    return
+
+                wait_seconds = (1 - self.tokens) / self.rate
+
+            await asyncio.sleep(wait_seconds)
+
+
+PUBLIC_RATE_LIMITER = RateLimiter(rate=REQUESTS_PER_SECOND)
+PRIVATE_RATE_LIMITER = RateLimiter(rate=REQUESTS_PER_SECOND)
 
 
 def build_target_url(base_url: str, path: str, query_params: Iterable[tuple[str, str]]) -> str:
@@ -90,6 +123,9 @@ def response_from_upstream(upstream: HTTPResponse) -> Response:
 
 
 async def proxy_request(request: FastAPIRequest, base_url: str, is_private: bool, path: str) -> Response:
+    limiter = PRIVATE_RATE_LIMITER if is_private else PUBLIC_RATE_LIMITER
+    await limiter.acquire()
+
     method = request.method.upper()
     query_items = list(request.query_params.multi_items())
     body = await request.body()
