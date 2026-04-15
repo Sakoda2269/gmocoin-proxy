@@ -167,13 +167,13 @@ async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.api_route("/public/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
+@app.api_route("/public/{path:path}", methods=["GET"])
 async def public_proxy(path: str, request: FastAPIRequest) -> Response:
     settings = get_settings()
     return await proxy_request(request=request, base_url=settings.public_base_url, is_private=False, path=path)
 
 
-@app.api_route("/private/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
+@app.api_route("/private/{path:path}", methods=["GET"])
 async def private_proxy(path: str, request: FastAPIRequest) -> Response:
     settings = get_settings()
     return await proxy_request(request=request, base_url=settings.private_base_url, is_private=True, path=path)

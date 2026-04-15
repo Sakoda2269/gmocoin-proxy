@@ -1,21 +1,18 @@
 # GMO Coin FastAPI Proxy
 
-GMOコインの `https://api.coin.z.com` を中継する FastAPI ベースのプロキシです。
+GMO Coin の `https://api.coin.z.com` を中継する FastAPI ベースのプロキシです。
 
-- Public API: `/public/...`
-- Private API: `/private/...`
+- Public API: `GET /public/...`
+- Private API: `GET /private/...`
 - Private API の認証情報は `.env` から読み込みます
-- `.env` の読み込みには `python-dotenv` を使います
 
 ## Setup
-
-依存をインストールします。
 
 ```powershell
 venv\Scripts\pip.exe install -r requirements.txt
 ```
 
-`.env` に値を設定します。
+`.env` に設定を記述します。
 
 ```env
 GMO_API_KEY=your_api_key
@@ -47,6 +44,7 @@ curl "http://127.0.0.1:8000/private/account/assets"
 
 ## Notes
 
-- GMOコインのドキュメント `https://api.coin.z.com/docs/` を前提にしています。
-- Private API の署名は `POST` のみリクエスト本文を含め、`GET` / `PUT` / `DELETE` / `PATCH` は本文なしで実装しています。
-- クライアントから受けたクエリ文字列は upstream にそのまま転送します。
+- GMO Coin の公式ドキュメント: `https://api.coin.z.com/docs/`
+- `only-get` ブランチでは `/public/...` と `/private/...` は `GET` のみ受け付けます
+- `POST` / `PUT` / `DELETE` / `PATCH` は FastAPI が `405 Method Not Allowed` で拒否します
+- クライアントが送ったクエリ文字列は upstream にそのまま転送されます

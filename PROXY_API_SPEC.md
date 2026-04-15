@@ -86,8 +86,8 @@ In some endpoints, `data` is an array.
 | --- | --- | --- |
 | `GET` | `/` | Service metadata |
 | `GET` | `/healthz` | Health check |
-| `GET,POST,PUT,DELETE,PATCH` | `/public/{path}` | Public GMO API proxy |
-| `GET,POST,PUT,DELETE,PATCH` | `/private/{path}` | Private GMO API proxy with GMO auth headers |
+| `GET` | `/public/{path}` | Public GMO API proxy |
+| `GET` | `/private/{path}` | Private GMO API proxy with GMO auth headers |
 
 ## Route Details
 
@@ -122,15 +122,11 @@ Example response:
 }
 ```
 
-### `ANY /public/{path}`
+### `GET /public/{path}`
 
 Supported methods:
 
 - `GET`
-- `POST`
-- `PUT`
-- `DELETE`
-- `PATCH`
 
 Path mapping rule:
 
@@ -159,15 +155,11 @@ Response rules:
 - Upstream status code is preserved
 - Upstream content type is preserved when available
 
-### `ANY /private/{path}`
+### `GET /private/{path}`
 
 Supported methods:
 
 - `GET`
-- `POST`
-- `PUT`
-- `DELETE`
-- `PATCH`
 
 Path mapping rule:
 
@@ -242,15 +234,6 @@ Typical examples:
 | Latest executions | `/private/latestExecutions` | `/private/v1/latestExecutions` | `GET` | `symbol`, `page`, `count` |
 | Open positions | `/private/openPositions` | `/private/v1/openPositions` | `GET` | `symbol`, `page`, `count` |
 | Position summary | `/private/positionSummary` | `/private/v1/positionSummary` | `GET` | `symbol` |
-| Transfer | `/private/account/transfer` | `/private/v1/account/transfer` | `POST` | `amount`, `transferType` |
-| Create order | `/private/order` | `/private/v1/order` | `POST` | order request body |
-| Change order | `/private/changeOrder` | `/private/v1/changeOrder` | `POST` | `orderId` plus updated fields |
-| Cancel order | `/private/cancelOrder` | `/private/v1/cancelOrder` | `POST` | `orderId` |
-| Cancel orders | `/private/cancelOrders` | `/private/v1/cancelOrders` | `POST` | symbol or order list body |
-| Cancel bulk order | `/private/cancelBulkOrder` | `/private/v1/cancelBulkOrder` | `POST` | bulk cancel body |
-| Close order | `/private/closeOrder` | `/private/v1/closeOrder` | `POST` | close request body |
-| Close bulk order | `/private/closeBulkOrder` | `/private/v1/closeBulkOrder` | `POST` | bulk close body |
-| Change margin liquidation | `/private/changeMarginLiquidation` | `/private/v1/changeMarginLiquidation` | `POST` | liquidation change body |
 
 Practical examples:
 
@@ -260,63 +243,10 @@ Practical examples:
 - `GET /private/latestExecutions?symbol=BTC&page=1&count=100`
 - `GET /private/openPositions?symbol=BTC_JPY&page=1&count=100`
 - `GET /private/positionSummary?symbol=BTC_JPY`
-- `POST /private/account/transfer`
-- `POST /private/order`
-- `POST /private/changeOrder`
-- `POST /private/cancelOrder`
+Note:
 
-## Typical Request Bodies
-
-These are practical examples based on GMO's published request samples and are sufficient to call the proxy without opening GMO docs for common cases.
-
-### Create order
-
-`POST /private/order`
-
-```json
-{
-  "symbol": "BTC_JPY",
-  "side": "BUY",
-  "executionType": "LIMIT",
-  "timeInForce": "FAS",
-  "price": "430001",
-  "losscutPrice": "30012",
-  "size": "0.02"
-}
-```
-
-### Change order
-
-`POST /private/changeOrder`
-
-```json
-{
-  "orderId": 2,
-  "price": "1201",
-  "losscutPrice": "1000"
-}
-```
-
-### Cancel order
-
-`POST /private/cancelOrder`
-
-```json
-{
-  "orderId": 2
-}
-```
-
-### Account transfer
-
-`POST /private/account/transfer`
-
-```json
-{
-  "amount": "100000",
-  "transferType": "WITHDRAWAL"
-}
-```
+- This `only-get` variant intentionally does not expose upstream write endpoints such as order creation, cancellation, close, or transfer APIs.
+- Requests using `POST`, `PUT`, `DELETE`, or `PATCH` against `/public/...` or `/private/...` are rejected by FastAPI with `405 Method Not Allowed`.
 
 ## Typical Success Payloads
 
